@@ -1,6 +1,7 @@
 import torch
 from torch import nn
 import source
+from source.code.networks.core.modules import ResNet
 
 
 class ConvNet(nn.Module):
@@ -68,11 +69,13 @@ class ConvNet(nn.Module):
             raise ValueError(f"head must be 'mean' or 'flatten', got {head!r}.")
         self.head = head
         self.num_actions = num_actions
-        ## YOUR CODE HERE
-        ## Initialize the necessary layers
-        # Let the unfinished student scaffold reach the grading checks.
-        if not any(True for _ in self.parameters()):
-            self._placeholder = nn.Parameter(torch.zeros(()))
+        self.input_conv = nn.Conv2d(in_channels, mid_channels, kernel_size=1)
+        self.resnet = ResNet([mid_channels], **kwargs)
+
+        if head == "mean":
+            self.output = nn.Linear(mid_channels, num_actions)
+        else:
+            self.output = nn.Linear(mid_channels * view_size * view_size, num_actions)
 
     def __call__(self, signal):
         """Compute the logits of all actions for a batch of observations.
@@ -87,8 +90,11 @@ class ConvNet(nn.Module):
         torch.Tensor
             Logits of shape ``(N, num_actions)``.
         """
-        # Placeholder: no preference, so that the notebook runs before the network is written.
-        logits = torch.zeros(signal.shape[0], self.num_actions)
-        ## YOUR CODE HERE
-        ## Code the forward pass of the network
+        signal = self.input_conv(signal)
+        signal = self.resnet(signal)
+        if self.head == "mean":
+            signal = signal.mean(dim=(2, 3))
+        else:
+            signal = signal.flatten(start_dim=1)
+        logits = self.output(signal)
         return logits

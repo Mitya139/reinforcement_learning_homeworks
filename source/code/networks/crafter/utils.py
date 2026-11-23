@@ -62,6 +62,9 @@ def choose_action(policy, map_view, feature_vector, T=0):
     int
         Index of the chosen action.
     """
-    ## YOUR CODE HERE
-    action = 0
+    encoded = encode_observation(map_view[None], feature_vector[None])
+    encoded = encoded.to(next(policy.parameters()).device)
+    with torch.no_grad():
+        logits = policy(encoded).squeeze(0)
+    action = rl.utils.sample_action(logits, T)
     return action
