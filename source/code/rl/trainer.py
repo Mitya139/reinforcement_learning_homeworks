@@ -81,6 +81,8 @@ def train_imitation_learning(
     ValueError
         If ``max_steps`` is not positive.
     """
+    # Train on the device of the policy; batches move there one by one.
+    device = next(policy.parameters()).device
     targets = torch.as_tensor(actions).long()
     if max_steps is not None and max_steps < 1:
         raise ValueError(f"max_steps must be positive, got {max_steps}.")
@@ -105,10 +107,10 @@ def train_imitation_learning(
             indices = order[start:start + batch_size]
             optimizer.zero_grad()
             policy.train()
-            logits = policy(observations[indices])
+            logits = policy(observations[indices].to(device))
             policy.eval()
             criterion = nn.CrossEntropyLoss()
-            loss = criterion(logits, targets[indices])
+            loss = criterion(logits, targets[indices].to(device))
             loss.backward()
             nn.utils.clip_grad_norm_(policy.parameters(), clip_norm)
             optimizer.step()

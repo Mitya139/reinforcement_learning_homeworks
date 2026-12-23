@@ -89,7 +89,7 @@ class ConvNet(nn.Module):
         signal = self.embedder(board).permute(0, 3, 1, 2)
         if features is not None:
             signal = signal + self.feature_embedder(features)
-        signal = self.resnet(signal)
+        signal = self.resnet(signal.transpose(2, 3)).transpose(2, 3)
 
         move_tens = signal.movedim(1, -1)
         move_tens = self.move(move_tens)
